@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Potty Training Path Finder</title>
+<meta name="description" content="Find the right potty training approach for your family. Evidence-based quiz powered by AAP, Mayo Clinic, and pediatric research.">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+tailwind.config={theme:{extend:{fontFamily:{display:['Fraunces','serif'],body:['DM Sans','sans-serif']},colors:{
+sage:{50:'#f6f7f4',100:'#eaede4',200:'#d5dbca',300:'#b4c1a3',400:'#93a67c',500:'#758b5e',600:'#5d7049',700:'#48573a',800:'#3b4731',900:'#333d2b'},
+clay:{50:'#faf6f3',100:'#f3ebe3',200:'#e6d5c5',300:'#d4b89f',400:'#c19a79',500:'#b3825e',600:'#a06e4e',700:'#855a41',800:'#6d4a38',900:'#5a3e30'},
+sky:{50:'#f0f7fa',100:'#dcedf4',200:'#bddde9',300:'#8ec5d9',400:'#5aa7c3',500:'#3b8daa',600:'#2d728f',700:'#265d75',800:'#224e62',900:'#1f4253'}
+}}}}
+</script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'DM Sans',sans-serif;background:#f6f7f4;color:#333d2b;min-height:100vh}
+.fade-in{animation:fadeIn .4s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.opt-btn{transition:all .15s ease}
+.opt-btn:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.opt-btn:active{transform:translateY(0)}
+.ck-label{transition:background .15s}
+.ck-label:hover{background:#eaede4}
+.progress-fill{transition:width .4s cubic-bezier(.4,0,.2,1)}
+input[type="email"],input[type="text"]{font-family:'DM Sans',sans-serif}
+@media print{.no-print{display:none!important}}
+</style>
+</head>
+<body>
+
+<div id="app" class="max-w-2xl mx-auto px-5 py-8 md:py-14">
+
+<!-- ════════ INTRO ════════ -->
+<div id="pg-intro" class="fade-in">
+<div class="text-center mb-10">
+<div class="inline-block bg-sage-200 text-sage-700 text-xs font-semibold tracking-widest uppercase px-4 py-1.5 rounded-full mb-6">Evidence-based quiz</div>
+<h1 class="font-display text-4xl md:text-5xl text-sage-900 mb-4 leading-tight">Potty Training<br>Path Finder</h1>
+<p class="text-sage-600 text-lg md:text-xl max-w-md mx-auto leading-relaxed">Answer 8 quick questions. We'll match your family to the right approach — backed by pediatric research.</p>
+</div>
+<div class="bg-white rounded-2xl border border-sage-200 p-6 md:p-8 mb-8">
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+<div><div class="text-2xl font-display text-sage-700 mb-1">8</div><div class="text-sm text-sage-500">questions</div></div>
+<div><div class="text-2xl font-display text-sage-700 mb-1">3 min</div><div class="text-sm text-sage-500">to complete</div></div>
+<div><div class="text-2xl font-display text-sage-700 mb-1">9</div><div class="text-sm text-sage-500">possible paths</div></div>
+</div>
+</div>
+<div class="bg-white rounded-2xl border border-sage-200 p-6 mb-8">
+<p class="text-sm text-sage-500 leading-relaxed">Based on guidelines from the American Academy of Pediatrics, Mayo Clinic, Cleveland Clinic, and peer-reviewed research. All recommended approaches are positive — no punishment-based methods. This tool does not replace medical advice.</p>
+</div>
+<div class="text-center">
+<button onclick="startQuiz()" class="bg-sage-700 hover:bg-sage-800 text-white font-semibold text-lg px-10 py-4 rounded-xl transition-all hover:shadow-lg active:scale-[0.98]">Find your path</button>
+</div>
+</div>
+
+<!-- ════════ QUIZ ════════ -->
+<div id="pg-quiz" class="hidden">
+<div class="mb-8">
+<div class="flex items-center justify-between mb-2">
+<span id="q-step" class="text-xs font-semibold text-sage-500 tracking-wide uppercase"></span>
+<span id="q-cat" class="text-xs font-semibold text-sky-600 tracking-wide uppercase"></span>
+</div>
+<div class="h-1.5 bg-sage-100 rounded-full overflow-hidden"><div id="q-bar" class="h-full bg-sage-500 rounded-full progress-fill"></div></div>
+</div>
+<div id="q-content" class="fade-in">
+<h2 id="q-title" class="font-display text-2xl text-sage-900 mb-2"></h2>
+<p id="q-sub" class="text-sage-500 text-sm mb-6"></p>
+<div id="q-opts"></div>
+<div id="q-ck" class="hidden">
+<div id="q-ck-items" class="bg-white rounded-xl border border-sage-200 divide-y divide-sage-100 mb-4"></div>
+<div class="flex items-center justify-between">
+<button onclick="submitChecklist()" class="bg-sage-700 hover:bg-sage-800 text-white font-semibold px-8 py-3 rounded-xl transition-all">Continue</button>
+<span id="q-ck-count" class="text-sm text-sage-400"></span>
+</div>
+</div>
+</div>
+</div>
+
+<!-- ════════ EMAIL GATE ════════ -->
+<div id="pg-email" class="hidden fade-in">
+<div class="text-center mb-8">
+<div class="inline-block bg-sage-200 text-sage-700 text-xs font-semibold tracking-widest uppercase px-4 py-1.5 rounded-full mb-4">Your results are ready</div>
+<h2 class="font-display text-3xl text-sage-900 mb-3">One more step</h2>
+<p class="text-sage-500 max-w-sm mx-auto">Enter your details to see your personalized recommendation. We'll also email you a copy.</p>
+</div>
+<form id="email-form" name="pathfinder-leads" method="POST" data-netlify="true" netlify-honeypot="bot-field" class="bg-white rounded-2xl border border-sage-200 p-6 md:p-8" onsubmit="return handleEmail(event)">
+<input type="hidden" name="form-name" value="pathfinder-leads">
+<p class="hidden"><label>Don't fill this out: <input name="bot-field"></label></p>
+<input type="hidden" name="result" id="hid-result">
+<input type="hidden" name="confidence" id="hid-conf">
+<input type="hidden" name="secondary" id="hid-sec">
+<div class="mb-4">
+<label class="block text-sm font-medium text-sage-700 mb-1.5">Your first name</label>
+<input type="text" name="first_name" id="inp-name" required placeholder="e.g. Sarah" class="w-full px-4 py-3 rounded-xl border border-sage-200 focus:border-sage-500 focus:ring-2 focus:ring-sage-200 outline-none text-base">
+</div>
+<div class="mb-6">
+<label class="block text-sm font-medium text-sage-700 mb-1.5">Email address</label>
+<input type="email" name="email" id="inp-email" required placeholder="you@email.com" class="w-full px-4 py-3 rounded-xl border border-sage-200 focus:border-sage-500 focus:ring-2 focus:ring-sage-200 outline-none text-base">
+</div>
+<button type="submit" class="w-full bg-sage-700 hover:bg-sage-800 text-white font-semibold text-lg py-4 rounded-xl transition-all hover:shadow-lg">See my results</button>
+<p class="text-xs text-sage-400 text-center mt-3">No spam. Your info stays private.</p>
+</form>
+</div>
+
+<!-- ════════ RESULTS ════════ -->
+<div id="pg-result" class="hidden fade-in"></div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// SCORING ENGINE v2
+// ═══════════════════════════════════════
+const R=["A1","A2","B1","C1","C2","C3","D1"];
+const SC={
+q1:{under_18m:{A1:-2,A2:-3,B1:-5,C1:-5,C2:-5,C3:-5,D1:2,_g:"WAIT"},"18_24m":{A1:3,A2:3,B1:2,C1:1,C2:1,C3:2,D1:2},"24_30m":{A1:1,A2:2,B1:3,C1:3,C2:3,C3:3,D1:1},"30_plus":{A1:0,A2:1,B1:3,C1:3,C2:3,C3:3,D1:0}},
+q2:{"0_2":{A1:-3,A2:-4,B1:-5,C1:-5,C2:-5,C3:-5,D1:-2,_g:"WAIT"},"3_5":{A1:4,A2:4,B1:3,C1:-2,C2:-2,C3:-1,D1:2,_noC:1},"6_plus":{A1:2,A2:3,B1:4,C1:4,C2:4,C3:4,D1:3}},
+q3:{none:{A1:0,A2:0,B1:0,C1:0,C2:0,C3:0,D1:0},mild:{A1:3,A2:3,B1:1,C1:-3,C2:-2,C3:-2,D1:1,_poop:1},sig:{_g:"POOP_FIRST"}},
+q4:{cautious:{A1:7,A2:4,B1:-3,C1:-4,C2:-3,C3:-2,D1:2,_blkC:1},easygoing:{A1:1,A2:4,B1:3,C1:2,C2:3,C3:3,D1:2},independent:{A1:-1,A2:1,B1:4,C1:4,C2:3,C3:3,D1:1}},
+q5:{yes:{A1:-2,A2:-3,B1:-5,C1:-5,C2:-5,C3:-5,D1:-3,_g:"WAIT"},no:{A1:1,A2:1,B1:1,C1:1,C2:1,C3:1,D1:1}},
+q6:{normal:{A1:4,A2:3,B1:2,C1:-4,C2:-3,C3:-1,D1:3},weekend:{A1:0,A2:2,B1:2,C1:1,C2:5,C3:2,D1:0},oneday:{A1:0,A2:1,B1:2,C1:5,C2:2,C3:1,D1:0},"1_2wk":{A1:1,A2:2,B1:3,C1:1,C2:2,C3:5,D1:2}},
+q7:{yes_con:{A1:0,A2:1,B1:2,C1:0,C2:0,C3:1,D1:8},casual:{A1:1,A2:2,B1:2,C1:1,C2:1,C3:1,D1:2},no:{A1:1,A2:1,B1:1,C1:1,C2:1,C3:1,D1:-3}},
+q8:{zero:{A1:4,A2:2,B1:0,C1:-3,C2:-2,C3:-1,D1:2},struct:{A1:0,A2:3,B1:3,C1:1,C2:2,C3:3,D1:1},commit:{A1:-2,A2:0,B1:2,C1:4,C2:4,C3:3,D1:0}}
+};
+
+const INFO={
+WAIT:{nm:"Prepare & wait",path:"Gate outcome",clr:"clay",icon:"⏳",
+sum:"Your child isn't showing enough readiness signs yet, or now isn't the ideal time.",
+det:"Research shows children who start before ready take longer to fully train. While waiting: place the potty in the bathroom, read potty books, let them watch you model, narrate elimination, practice pulling pants. Revisit in 4-6 weeks.",tl:"Revisit in 4-6 weeks"},
+POOP_FIRST:{nm:"Bowel comfort first",path:"Gate outcome",clr:"clay",icon:"🩺",
+sum:"Your child has bowel concerns that need attention before any training method will work well.",
+det:"Stool withholding and constipation are the #1 medical complication of potty training. Consult your pediatrician about stool softeners. Increase fiber and water. Ensure feet are flat with knees above hips during sits. Remove ALL pressure around pooping. You can work on pee training separately. Once comfortable pooping for 2+ weeks, retake this quiz.",tl:"2-4 weeks bowel focus, then select method"},
+A1:{nm:"Low-pressure with modeling",path:"Path A — Readiness-led",clr:"sage",icon:"🌱",
+sum:"Place potty in bathroom. Model. Read potty books. Let your child come to it on their own terms.",
+det:"You create the conditions, then follow your child's lead. If they say no, you say 'OK! It's here when you're ready.' You're actively modeling, narrating, and exposing — but the child controls the pace entirely.",tl:"Weeks to months"},
+A2:{nm:"Gentle prompting",path:"Path A — Readiness-led",clr:"sage",icon:"🌿",
+sum:"Offer the potty at natural transitions — after meals, naps, before bath. If they refuse, move on cheerfully.",
+det:"Closest to mainstream pediatric guidance. You create regular opportunities without expectations. The child retains full veto power. Most families end up here regardless of where they started.",tl:"Weeks to a couple months"},
+B1:{nm:"Structured routine",path:"Path B — Structured",clr:"sky",icon:"📋",
+sum:"Scheduled potty sits, training pants, sticker charts, praise, and a predictable daily routine.",
+det:"The bridge between gentle and intensive. You set the rhythm and prompt sits, but back off if the child resists hard. Most daycare-compatible approach — same words, same schedule, transfers to any caregiver.",tl:"2-6 weeks"},
+C1:{nm:"1-day intensive",path:"Path C — Intensive",clr:"clay",icon:"⚡",
+sum:"Clear one full day. Demo with a doll, increase fluids, structured repeated practice, heavy praise.",
+det:"Based on Azrin & Foxx's peer-reviewed method. Many children show significant progress within hours. Use positive-only adaptations. Requires high energy, a confident child, and total focus for 8-10 hours.",tl:"1 day launch + 1-2 weeks refining"},
+C2:{nm:"Weekend sprint",path:"Path C — Intensive",clr:"clay",icon:"🏃",
+sum:"Block a weekend. Day 1: bare bottom. Day 2: short outing. Day 3: pants on, venture out.",
+det:"Same philosophy spread over 3 days. You're housebound and fully focused. The weekend builds the foundation — consistency after is what finishes the job.",tl:"3 days + 2-4 weeks refining"},
+C3:{nm:"Phased immersion",path:"Path C — Intensive",clr:"clay",icon:"🗺️",
+sum:"Diapers off Day 1. Progress through blocks: naked → commando → outings → underwear → nights.",
+det:"Clear roadmap with defined phases over 1-3 weeks. Requires committing to no daytime diapers from Day 1. Each block takes days to a week.",tl:"1-3 weeks phased"},
+D1:{nm:"EC transition",path:"Path D — EC continuation",clr:"sky",icon:"🔄",
+sum:"You've built the foundation through elimination communication. Formalize the transition to independence.",
+det:"Your child already has body awareness and communication patterns. Add a potty chair, encourage self-initiation, begin full-routine independence.",tl:"2-4 weeks to formalize"}
+};
+
+// ═══════════════════════════════════════
+// QUESTIONS
+// ═══════════════════════════════════════
+const QS=[
+{id:"q1",cat:"Readiness",t:"How old is your child?",s:"",type:"s",opts:[
+{k:"under_18m",l:"Under 18 months"},{k:"18_24m",l:"18–24 months"},{k:"24_30m",l:"24–30 months"},{k:"30_plus",l:"30+ months"}]},
+{id:"q2",cat:"Readiness",t:"Does your child do any of these?",s:"Check all that apply — just check what you observe.",type:"ck",opts:[
+{l:"Stays dry for 2+ hours at a time"},{l:"Has predictable bowel movement timing"},{l:"Can walk to and sit on a small chair"},
+{l:"Can pull pants up or down (even with help)"},{l:"Shows discomfort when diaper is wet/dirty"},{l:"Shows interest in the toilet or watching others"},
+{l:"Follows simple 1–2 step instructions"},{l:"Has words or gestures for pee/poop"},{l:"Tells or shows you when diaper is wet/dirty"},
+{l:"Wants to do things independently"},{l:"Willing to cooperate (not in peak 'no' phase)"}]},
+{id:"q3",cat:"Bowel health",t:"Any poop-related concerns?",s:"Check all that apply. None is perfectly normal and common.",type:"ck",opts:[
+{l:"Hard, pellet-like, or painful stools"},{l:"Goes 3+ days without a bowel movement"},{l:"Hides, stiffens, or strains to hold poop in"},
+{l:"Cries or shows fear when pooping"},{l:"Will ONLY poop in a diaper"},{l:"Frequent tiny stools or skid marks"}]},
+{id:"q4",cat:"Temperament",t:"How does your child handle new things?",s:"Think about new places, people, or routines.",type:"s",opts:[
+{k:"cautious",l:"Cautious — slow to warm up, anxious with change"},{k:"easygoing",l:"Easygoing — generally adaptable"},{k:"independent",l:"Independent — bold, 'I do it myself' type"}]},
+{id:"q5",cat:"Stability",t:"Going through a big life change right now?",s:"New sibling, move, new daycare, illness, divorce, etc.",type:"s",opts:[
+{k:"yes",l:"Yes"},{k:"no",l:"No"}]},
+{id:"q6",cat:"Your schedule",t:"How much time can you commit upfront?",s:"Be honest — the right method depends on feasibility.",type:"s",opts:[
+{k:"normal",l:"Just normal daily time"},{k:"weekend",l:"A full weekend (3 days)"},{k:"oneday",l:"One full intensive day"},{k:"1_2wk",l:"1–2 weeks of flexible schedule"}]},
+{id:"q7",cat:"Background",t:"Any elimination communication experience?",s:"Holding baby over potty, cue sounds, observing patterns from infancy.",type:"s",opts:[
+{k:"yes_con",l:"Yes, consistently since infancy"},{k:"casual",l:"Tried it casually"},{k:"no",l:"No"}]},
+{id:"q8",cat:"Your style",t:"Which sounds most like you?",s:"No wrong answer — this helps match intensity to your comfort.",type:"s",opts:[
+{k:"zero",l:"Zero pressure — I'll wait as long as it takes"},{k:"struct",l:"I want structure, but I'll back off if my child resists"},{k:"commit",l:"Ready to fully commit and push through the hard part"}]}
+];
+
+const ENVTIPS=["Child-sized potty or seat reducer with step stool","Feet flat on floor/stool — never dangling","Easy-off clothing (elastic waists, no buttons)","Child can access bathroom without a major production","Teach the full sequence: feel → walk → pull down → sit → go → wipe → pull up → flush → wash","Potty lives in the bathroom, not the living room"];
+
+const PIVOTS=[
+{t:"Too much resistance",s:"Crying, refusing, meltdowns at potty time",a:"Reduce intensity one level down. If already at lowest, pause 2–4 weeks."},
+{t:"Endless drift",s:"4+ weeks with no progress despite comfort with potty",a:"Add structure. Move up one intensity level."},
+{t:"Poop problems emerge",s:"Withholding, pain, fear, hiding to poop",a:"Pause poop expectations. Allow diaper for poop. Fix diet + positioning. Resume after 2 weeks comfortable."},
+{t:"Regression from stress",s:"Life change hits, accidents return",a:"Increase reminders. Don't punish. Brief return to diapers is OK. Usually resolves 1–3 weeks."},
+{t:"Nothing works after 3 weeks",s:"Consistent effort, no progress",a:"Rule out medical issues with pediatrician. Try a different path."}
+];
+
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+let ci=0,ans={},ckId="",calcResult=null,userName="";
+
+function $(id){return document.getElementById(id)}
+function show(id){document.querySelectorAll('[id^="pg-"]').forEach(el=>el.classList.add('hidden'));$(id).classList.remove('hidden');$(id).classList.add('fade-in');}
+
+// ═══════════════════════════════════════
+// QUIZ FLOW
+// ═══════════════════════════════════════
+function startQuiz(){show('pg-quiz');showQ(0);}
+
+function showQ(i){
+ci=i;let q=QS[i];
+$('q-step').textContent=`Question ${i+1} of ${QS.length}`;
+$('q-cat').textContent=q.cat;
+$('q-bar').style.width=(i/QS.length*100)+'%';
+$('q-title').textContent=q.t;
+$('q-sub').textContent=q.s;
+$('q-content').classList.remove('fade-in');
+void $('q-content').offsetWidth;
+$('q-content').classList.add('fade-in');
+
+if(q.type==='s'){
+$('q-opts').classList.remove('hidden');$('q-ck').classList.add('hidden');
+$('q-opts').innerHTML=q.opts.map(o=>`<button class="opt-btn block w-full text-left p-4 mb-3 bg-white rounded-xl border border-sage-200 text-sage-800 font-medium hover:border-sage-400" onclick="pick('${q.id}','${o.k}')">${o.l}</button>`).join('');
+}else{
+$('q-opts').classList.add('hidden');$('q-ck').classList.remove('hidden');ckId=q.id;
+$('q-ck-items').innerHTML=q.opts.map((o,j)=>`<label class="ck-label flex items-start gap-3 px-4 py-3.5 cursor-pointer"><input type="checkbox" data-ci="${j}" onchange="ckCount()" class="mt-0.5 w-5 h-5 rounded border-sage-300 text-sage-600 focus:ring-sage-300 shrink-0"><span class="text-sage-700 text-[15px] leading-snug">${o.l}</span></label>`).join('');
+ckCount();
+}
+}
+
+function pick(qid,k){ans[qid]=k;nx();}
+
+function ckCount(){
+let n=document.querySelectorAll('[data-ci]:checked').length;
+let tot=QS[ci].opts.length;
+$('q-ck-count').textContent=`${n} of ${tot} selected`;
+}
+
+function submitChecklist(){
+let n=document.querySelectorAll('[data-ci]:checked').length;
+if(ckId==='q2')ans.q2=n<=2?'0_2':n<=5?'3_5':'6_plus';
+else if(ckId==='q3')ans.q3=n===0?'none':n<=2?'mild':'sig';
+nx();
+}
+
+function nx(){if(ci+1<QS.length)showQ(ci+1);else showEmail();}
+
+// ═══════════════════════════════════════
+// EMAIL GATE
+// ═══════════════════════════════════════
+function showEmail(){
+calcResult=calc();
+$('hid-result').value=calcResult.r;
+$('hid-conf').value=calcResult.conf;
+$('hid-sec').value=calcResult.sec||'';
+$('q-bar').style.width='100%';
+show('pg-email');
+}
+
+function handleEmail(e){
+e.preventDefault();
+userName=$('inp-name').value.trim();
+let fd=new FormData($('email-form'));
+fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(fd).toString()}).catch(()=>{});
+showResult();
+return false;
+}
+
+// ═══════════════════════════════════════
+// SCORING ENGINE
+// ═══════════════════════════════════════
+function calc(){
+let sc={};R.forEach(o=>sc[o]=0);
+let gates=[],blkC=false,noC=false,poop=false;
+for(let q in ans){let w=SC[q]?.[ans[q]];if(!w)continue;
+if(w._g)gates.push({q,g:w._g});
+if(w._blkC)blkC=true;if(w._noC)noC=true;if(w._poop)poop=true;
+R.forEach(o=>{sc[o]+=(w[o]||0);});}
+let waits=gates.filter(x=>x.g==='WAIT'),poops=gates.filter(x=>x.g==='POOP_FIRST');
+if(waits.length)return{r:'WAIT',conf:'definitive',sc,poop:poop||poops.length>0};
+if(poops.length)return{r:'POOP_FIRST',conf:'definitive',sc,poop:true};
+if(blkC)['C1','C2','C3'].forEach(o=>sc[o]=-99);
+if(noC)['C1','C2','C3'].forEach(o=>sc[o]=Math.min(sc[o],-5));
+let rk=R.slice().sort((a,b)=>sc[b]-sc[a]);
+let t=sc[rk[0]],s2=sc[rk[1]];
+if(t<=0)return{r:'WAIT',conf:'low',sc,poop,ranked:rk};
+let g=(t-s2)/Math.max(t,1)*100;
+return{r:rk[0],conf:g<15?'dual':g<30?'good':'strong',sec:g<30?rk[1]:null,sc,poop,top:t,gap:Math.round(g),ranked:rk};
+}
+
+// ═══════════════════════════════════════
+// RESULTS PAGE
+// ═══════════════════════════════════════
+function showResult(){
+let res=calcResult,d=INFO[res.r],el=$('pg-result');
+let confTxt=res.conf==='definitive'||res.conf==='strong'?'Strong match':res.conf==='good'?'Good match':'Two approaches could work';
+let bg=d.clr==='sage'?'bg-sage-100 border-sage-300 text-sage-800':d.clr==='sky'?'bg-sky-100 border-sky-300 text-sky-800':'bg-clay-100 border-clay-300 text-clay-800';
+let bgLight=d.clr==='sage'?'text-sage-700':d.clr==='sky'?'text-sky-700':'text-clay-700';
+
+let h=`<div class="text-center mb-6"><div class="inline-block bg-sage-200 text-sage-700 text-xs font-semibold tracking-widest uppercase px-4 py-1.5 rounded-full">${confTxt}</div></div>`;
+
+h+=`<div class="${bg} border rounded-2xl p-6 md:p-8 mb-6">`;
+h+=`<div class="text-4xl mb-3">${d.icon}</div>`;
+h+=`<div class="text-xs font-semibold uppercase tracking-wider ${bgLight} opacity-70 mb-1">${d.path}</div>`;
+h+=`<h2 class="font-display text-2xl md:text-3xl mb-3">${d.nm}</h2>`;
+h+=`<p class="text-base leading-relaxed opacity-90">${d.sum}</p>`;
+h+=`</div>`;
+
+h+=`<div class="bg-white rounded-2xl border border-sage-200 p-6 mb-6">`;
+h+=`<h3 class="font-semibold text-sage-800 mb-2">What this means</h3>`;
+h+=`<p class="text-sage-600 leading-relaxed mb-3">${d.det}</p>`;
+h+=`<div class="inline-block bg-sage-50 text-sage-600 text-sm font-medium px-3 py-1 rounded-lg">Timeline: ${d.tl}</div>`;
+h+=`</div>`;
+
+if(res.sec&&res.conf==='dual'){
+let s=INFO[res.sec];
+h+=`<div class="bg-white rounded-2xl border-2 border-sky-200 p-6 mb-6">`;
+h+=`<div class="text-xs font-semibold text-sky-600 uppercase tracking-wider mb-1">Also a strong fit</div>`;
+h+=`<div class="text-xs text-sage-400 mb-1">${s.path}</div>`;
+h+=`<h3 class="font-display text-xl text-sage-900 mb-2">${s.icon} ${s.nm}</h3>`;
+h+=`<p class="text-sage-500 text-sm leading-relaxed">${s.sum}</p>`;
+h+=`</div>`;
+}else if(res.sec&&res.conf==='good'){
+let s=INFO[res.sec];
+h+=`<div class="bg-sage-50 rounded-xl p-4 mb-6"><span class="text-sm text-sage-500">Backup option: <span class="font-medium text-sage-700">${s.nm}</span> (${s.path})</span></div>`;
+}
+
+if(res.poop&&res.r!=='POOP_FIRST'){
+h+=`<div class="bg-amber-50 border border-amber-200 rounded-2xl p-6 mb-6">`;
+h+=`<div class="font-semibold text-amber-800 mb-2">⚠ Bowel health overlay</div>`;
+h+=`<p class="text-amber-700 text-sm leading-relaxed">Mild bowel concerns were noted. Prioritize bowel comfort alongside your approach: increase fiber/water, ensure feet are supported during sits, never pressure about poop. If constipation worsens, pause and address bowels first.</p>`;
+h+=`</div>`;
+}
+
+h+=`<div class="bg-white rounded-2xl border border-sage-200 p-6 mb-6">`;
+h+=`<h3 class="font-semibold text-sage-800 mb-3">Environment setup <span class="text-sage-400 font-normal text-sm">(all paths)</span></h3>`;
+ENVTIPS.forEach(t=>{h+=`<div class="flex gap-2 mb-2 text-sm text-sage-600"><span class="text-sage-400 shrink-0">✓</span>${t}</div>`;});
+h+=`</div>`;
+
+h+=`<div class="bg-white rounded-2xl border border-sage-200 p-6 mb-6">`;
+h+=`<h3 class="font-semibold text-sage-800 mb-3">When to pivot <span class="text-sage-400 font-normal text-sm">(check in at 2 weeks)</span></h3>`;
+PIVOTS.forEach(p=>{
+h+=`<div class="py-3 border-b border-sage-100 last:border-0">`;
+h+=`<div class="font-medium text-sage-800 text-sm">${p.t}</div>`;
+h+=`<div class="text-xs text-sage-400 mb-1">${p.s}</div>`;
+h+=`<div class="text-sm text-sage-600">${p.a}</div></div>`;
+});
+h+=`</div>`;
+
+h+=`<div class="bg-white rounded-2xl border border-sage-200 p-6 mb-6">`;
+h+=`<h3 class="font-semibold text-sage-800 mb-3">Nighttime training</h3>`;
+h+=`<p class="text-sage-600 text-sm leading-relaxed">Day and night training are separate. Nighttime dryness is hormonal (vasopressin), not behavioral — it cannot be trained. Keep night diapers/pull-ups with zero shame. Most children aren't reliably night-dry until 3–5 years. Only remove the night diaper after 2+ weeks of dry mornings.</p>`;
+h+=`</div>`;
+
+h+=`<div class="bg-sage-50 rounded-xl p-5 mb-8">`;
+h+=`<p class="text-xs text-sage-500 leading-relaxed">This recommendation is a starting point, not a diagnosis. Every child is different. If your approach isn't working after 2–3 weeks, use the pivot rules above or consult your pediatrician. Based on guidelines from the AAP, Mayo Clinic, Cleveland Clinic, and peer-reviewed pediatric research.</p>`;
+h+=`</div>`;
+
+h+=`<div class="flex flex-wrap gap-3 mb-8 no-print">`;
+h+=`<button onclick="downloadPDF()" class="bg-sage-700 hover:bg-sage-800 text-white font-semibold px-6 py-3 rounded-xl transition-all">Download PDF</button>`;
+h+=`<button onclick="location.reload()" class="bg-white border border-sage-300 text-sage-700 font-semibold px-6 py-3 rounded-xl hover:bg-sage-50 transition-all">Retake quiz</button>`;
+h+=`</div>`;
+
+el.innerHTML=h;
+show('pg-result');
+window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ═══════════════════════════════════════
+// PDF EXPORT
+// ═══════════════════════════════════════
+function downloadPDF(){
+const{jsPDF}=window.jspdf;
+const doc=new jsPDF({unit:'mm',format:'a4'});
+const d=INFO[calcResult.r];
+const W=210,M=20;
+let y=20;
+
+doc.setFont('helvetica','bold');doc.setFontSize(22);doc.setTextColor(51,61,43);
+doc.text('Potty Training Path Finder',M,y);y+=10;
+doc.setFont('helvetica','normal');doc.setFontSize(11);doc.setTextColor(117,139,94);
+doc.text('Personalized results for '+userName,M,y);y+=4;
+doc.text(new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}),M,y);y+=12;
+
+doc.setDrawColor(213,219,202);doc.line(M,y,W-M,y);y+=10;
+
+doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(117,139,94);
+doc.text(d.path.toUpperCase(),M,y);y+=6;
+doc.setFontSize(18);doc.setTextColor(51,61,43);
+doc.text(d.nm,M,y);y+=8;
+doc.setFont('helvetica','normal');doc.setFontSize(11);doc.setTextColor(93,112,73);
+let sumLines=doc.splitTextToSize(d.sum,W-2*M);
+doc.text(sumLines,M,y);y+=sumLines.length*5+6;
+
+doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(72,87,58);
+let detLines=doc.splitTextToSize(d.det,W-2*M);
+doc.text(detLines,M,y);y+=detLines.length*5+4;
+
+doc.setFont('helvetica','bold');doc.setFontSize(10);
+doc.text('Timeline: '+d.tl,M,y);y+=12;
+
+if(calcResult.sec){
+let s=INFO[calcResult.sec];
+doc.setDrawColor(213,219,202);doc.line(M,y,W-M,y);y+=8;
+doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(117,139,94);
+doc.text(calcResult.conf==='dual'?'ALSO A STRONG FIT':'BACKUP OPTION',M,y);y+=6;
+doc.setFontSize(13);doc.setTextColor(51,61,43);
+doc.text(s.nm+' — '+s.path,M,y);y+=6;
+doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(93,112,73);
+let sLines=doc.splitTextToSize(s.sum,W-2*M);
+doc.text(sLines,M,y);y+=sLines.length*5+10;
+}
+
+if(calcResult.poop&&calcResult.r!=='POOP_FIRST'){
+doc.setDrawColor(213,219,202);doc.line(M,y,W-M,y);y+=8;
+doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(180,120,50);
+doc.text('BOWEL HEALTH OVERLAY',M,y);y+=6;
+doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(140,100,40);
+let pLines=doc.splitTextToSize('Mild bowel concerns noted. Prioritize bowel comfort: increase fiber/water, support feet during sits, never pressure about poop.',W-2*M);
+doc.text(pLines,M,y);y+=pLines.length*4+10;
+}
+
+doc.setDrawColor(213,219,202);doc.line(M,y,W-M,y);y+=8;
+doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(51,61,43);
+doc.text('Environment setup',M,y);y+=7;
+doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(72,87,58);
+ENVTIPS.forEach(t=>{
+if(y>270){doc.addPage();y=20;}
+doc.text('• '+t,M+2,y);y+=5;
+});
+y+=5;
+
+if(y>230){doc.addPage();y=20;}
+doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(51,61,43);
+doc.text('When to pivot',M,y);y+=7;
+doc.setFont('helvetica','normal');doc.setFontSize(9);
+PIVOTS.forEach(p=>{
+if(y>260){doc.addPage();y=20;}
+doc.setFont('helvetica','bold');doc.setTextColor(51,61,43);
+doc.text(p.t,M+2,y);y+=4;
+doc.setFont('helvetica','normal');doc.setTextColor(93,112,73);
+let al=doc.splitTextToSize(p.a,W-2*M-4);
+doc.text(al,M+2,y);y+=al.length*4+5;
+});
+y+=5;
+
+if(y>260){doc.addPage();y=20;}
+doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(51,61,43);
+doc.text('Nighttime training',M,y);y+=6;
+doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(72,87,58);
+let ntLines=doc.splitTextToSize('Day and night training are separate. Nighttime dryness is hormonal, not behavioral. Keep night diapers with zero shame. Most children 3-5 years. Remove only after 2+ weeks of dry mornings.',W-2*M);
+doc.text(ntLines,M,y);y+=ntLines.length*4+10;
+
+doc.setFontSize(8);doc.setTextColor(160,160,160);
+doc.text('Potty Training Path Finder — Based on AAP, Mayo Clinic, Cleveland Clinic guidelines. Not medical advice.',M,285);
+
+doc.save('potty-training-path-finder-results.pdf');
+}
+</script>
+</body>
+</html>
